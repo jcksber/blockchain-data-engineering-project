@@ -15,6 +15,20 @@ targets:
     default: true
     workspace:
       host: https://dbc-936ec9c4-245c.cloud.databricks.com
+    resources:
+      jobs:
+        eth_whale_capture:
+          name: ETH Whale Capture
+          max_concurrent_runs: 1
+          performance_target: PERFORMANCE_OPTIMIZED
+          queue:
+            enabled: true
+          tasks:
+            - task_key: ETH_Whale_Capture
+              notebook_task:
+                notebook_path: ./notebooks/07_live_eth_whales.py
+                base_parameters:
+                  max_blocks: "60"
 
   prod:
     mode: production
