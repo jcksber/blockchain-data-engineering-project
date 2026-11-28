@@ -25,6 +25,18 @@
           "notebook_path": "/Users/jkasbeer2@gmail.com/.bundle/blockchain-de-project/dev/files/notebooks/09_eth_whale_alert_log",
           "source": "WORKSPACE"
         }
+      },
+      {
+        "task_key": "refresh_whale_dashboard",
+        "depends_on": [
+          {
+            "task_key": "log_whale_alerts"
+          }
+        ],
+        "run_if": "ALL_SUCCESS",
+        "dashboard_task": {
+          "dashboard_id": "01f1eaf12acb119688c4a88bdedf4c83"
+        }
       }
     ]
   }

@@ -1,0 +1,102 @@
+{
+  "datasets": [
+    {
+      "name": "whale_alerts",
+      "displayName": "ETH whale alerts",
+      "catalog": "blockchain_project",
+      "schema": "gold",
+      "queryLines": [
+        "SELECT block_time, value_eth, sender, sender_max_multiple,\n",
+        "       CASE WHEN receipts_captured THEN 'Captured' ELSE 'Unavailable' END AS receipt_coverage,\n",
+        "       token_transfers, transaction_hash\n",
+        "FROM eth_whale_alert_token_activity\n",
+        "ORDER BY block_time DESC NULLS LAST, transaction_hash ASC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "alerts",
+      "displayName": "Alert feed",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "latest-whale-alerts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "whale_alerts",
+                  "disaggregated": true,
+                  "fields": [
+                    {"name": "block_time", "expression": "`block_time`"},
+                    {"name": "value_eth", "expression": "`value_eth`"},
+                    {"name": "sender", "expression": "`sender`"},
+                    {"name": "sender_max_multiple", "expression": "`sender_max_multiple`"},
+                    {"name": "receipt_coverage", "expression": "`receipt_coverage`"},
+                    {"name": "token_transfers", "expression": "`token_transfers`"},
+                    {"name": "transaction_hash", "expression": "`transaction_hash`"}
+                  ],
+                  "orders": [
+                    {"expression": "`block_time`", "direction": "DESC"},
+                    {"expression": "`transaction_hash`", "direction": "ASC"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "Latest whale alerts",
+                "showDescription": true,
+                "description": "ETH transfers above the sender’s previous maximum. An unavailable receipt leaves the token count blank."
+              },
+              "encodings": {
+                "columns": [
+                  {"fieldName": "block_time", "displayName": "Block time"},
+                  {
+                    "fieldName": "value_eth",
+                    "displayName": "Value (ETH)",
+                    "format": {"type": "number", "decimalPlaces": {"type": "max", "places": 4}}
+                  },
+                  {
+                    "fieldName": "sender",
+                    "displayName": "Sender",
+                    "link": {"templatedURL": "https://etherscan.io/address/{{@}}"}
+                  },
+                  {
+                    "fieldName": "sender_max_multiple",
+                    "displayName": "× prior max",
+                    "format": {"type": "number", "decimalPlaces": {"type": "max", "places": 4}}
+                  },
+                  {"fieldName": "receipt_coverage", "displayName": "Receipts"},
+                  {"fieldName": "token_transfers", "displayName": "Token transfers"},
+                  {
+                    "fieldName": "transaction_hash",
+                    "displayName": "Transaction hash",
+                    "link": {"templatedURL": "https://etherscan.io/tx/{{@}}"}
+                  }
+                ]
+              }
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 12, "height": 8}
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {"light": "#F3F6F8", "dark": "#14232B"},
+      "widgetBackgroundColor": {"light": "#FFFFFF", "dark": "#192E38"},
+      "fontColor": {"light": "#152C37", "dark": "#ECF2F5"},
+      "selectionColor": {"light": "#136381", "dark": "#6ECADD"},
+      "visualizationColors": ["#136381", "#D78B37", "#477A76", "#8770A3", "#B75444"],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

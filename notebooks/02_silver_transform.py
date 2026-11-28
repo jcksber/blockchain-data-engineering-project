@@ -110,6 +110,23 @@ write_silver(eth_tx_silver, silver_table("eth", "transactions"))
 
 eth_tt_bronze = read_bronze("eth", "token_transfers")
 
+live_tt_view = silver_table("eth", "live_token_transfers")
+if spark.catalog.tableExists(live_tt_view):
+    # Notebook 12 exposes exact values. The historical table's value column is DOUBLE.
+    live = spark.table(live_tt_view).filter(F.col("date").isin(WINDOW_DATES))
+    capture_times = spark.table(bronze_table("eth", "live_whale_blocks")).select(
+        "block_hash", F.col("observed_at").alias("_ingested_at")
+    )
+    live = (
+        live.join(capture_times, "block_hash")
+        .withColumn("value", F.coalesce("amount_raw", "token_id").cast("double"))
+        .withColumn("_source_path", F.concat(F.lit("ethereum-mainnet/"), F.col("block_hash")))
+    )
+    # Retain archived events on overlap. A receipt can contain multiple transfer logs.
+    event_key = ["transaction_hash", "log_index"]
+    live_only = live.join(eth_tt_bronze.select(*event_key), event_key, "left_anti")
+    eth_tt_bronze = eth_tt_bronze.unionByName(live_only.select(*eth_tt_bronze.columns))
+
 eth_tt_silver = (
     eth_tt_bronze
     .dropDuplicates(["transaction_hash", "log_index"])
