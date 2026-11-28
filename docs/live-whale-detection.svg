@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1360" viewBox="0 0 1360 1360" role="img" aria-labelledby="title desc">
+<title id="title">Live Whale Detection Tool</title>
+<desc id="desc">Part 1, Digital Gold, currently uses AWS archives for Bitcoin and Ethereum. Part 2 polls Ethereum, saves a record per block, and keeps successful top-level transfers over 100 ETH. It discovers first-seen senders and compares transfers with historical sender profiles. The planned shared Ethereum feed retains all transactions and receipt logs from each block. Part 1 will use these to refresh its lakehouse and wallet profiles. Part 2 will continue filtering for large transfers and compare them with the profile from before each transfer. AWS provides historical backfill.</desc>
+<defs>
+<style>
+text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;fill:#172f38}
+.hero{font-family:Georgia,"Times New Roman",serif;font-size:61px;letter-spacing:-1.9px}
+.deck{font-size:23px;fill:#3c5258}
+.part{font-size:16px;letter-spacing:1.7px;font-weight:700}
+.gold{fill:#795210}.teal{fill:#006b62}
+.group-title{font-family:Georgia,"Times New Roman",serif;font-size:36px}
+.step{font-size:24px;font-weight:700;letter-spacing:-.4px}
+.detail{font-size:20px;fill:#364c52}
+.fact{font-size:19px;fill:#283f45}
+.facthead{font-size:14px;font-weight:700;letter-spacing:1.2px}
+.edge{font-size:16px;font-weight:600;fill:#4c6065}
+.out-title{font-family:Georgia,"Times New Roman",serif;font-size:32px}
+.out-detail{font-size:20px;fill:#32494f}
+.code{font-family:Menlo,Consolas,monospace;font-size:16px;fill:#29464a}
+.job-label{font-size:15px;letter-spacing:1.5px;font-weight:700;fill:#a9ded1}
+.job-main{font-size:23px;font-weight:600;fill:#fff}
+.job-sub{font-size:18px;fill:#d7e5e4}
+</style>
+<marker id="gold-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10z" fill="#ad792b"/></marker>
+<marker id="teal-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10z" fill="#168176"/></marker>
+</defs>
+<rect x="0" y="0" width="1360" height="1360" rx="0" fill="#f9f8f3"/>
+<rect x="44" y="36" width="46" height="5" rx="0" fill="#a57428"/>
+<rect x="93" y="36" width="46" height="5" rx="0" fill="#168176"/>
+<text x="44" y="105" class="hero">Live Whale Detection Tool</text>
+<text x="46" y="147" class="deck">How historical wallet behavior gives context to large transfers arriving on Ethereum.</text>
+<rect x="44" y="181" width="620" height="467" rx="16" fill="#fcf5e7" stroke="#dfcfb0" stroke-width="1.5"/>
+<text x="72" y="216" class="part gold">PART 1   /   HISTORICAL ANALYSIS</text>
+<text x="72" y="259" class="group-title">Digital Gold</text>
+<g stroke="#a57428" fill="none" stroke-width="2.1"><ellipse cx="609" cy="217" rx="22" ry="7"/><path d="M587 217v22c0 9 44 9 44 0v-22m-44 11c0 9 44 9 44 0"/></g>
+<path d="M72 280 H636" fill="none" stroke="#dfcfb0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M77 324 V381" fill="none" stroke="#a57428" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#gold-arrow)"/>
+<circle cx="77" cy="309" r="4.5" fill="#a57428" stroke="#a57428" stroke-width="0"/>
+<text x="98" y="314" class="step">AWS public blockchain data</text>
+<text x="98" y="342" class="detail">Backfill dated Bitcoin and Ethereum Parquet files.</text>
+<path d="M77 408 V467" fill="none" stroke="#a57428" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#gold-arrow)"/>
+<circle cx="77" cy="393" r="4.5" fill="#a57428" stroke="#a57428" stroke-width="0"/>
+<text x="98" y="398" class="step">Bronze → Silver → Gold</text>
+<text x="98" y="426" class="detail">Standardize units and check data quality. Flag ETH transfers</text>
+<text x="98" y="451" class="detail">over 100 ETH and Bitcoin outputs over 10 BTC.</text>
+<circle cx="77" cy="479" r="4.5" fill="#a57428" stroke="#a57428" stroke-width="0"/>
+<text x="98" y="484" class="step">Build Ethereum wallet profiles</text>
+<text x="98" y="512" class="detail">Use Silver ETH transactions to find each sender’s maximum.</text>
+<text x="98" y="537" class="detail">Score wallets with 10+ transactions using Isolation Forest.</text>
+<path d="M72 560 H636" fill="none" stroke="#dfcfb0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="583" class="facthead gold">BLOG FINDING</text>
+<text x="72" y="609" class="fact">Of 8,098 wallets the model flagged, 3,806 had never sent</text>
+<text x="72" y="634" class="fact">or received an over-threshold transfer in the study window.</text>
+<rect x="696" y="181" width="620" height="467" rx="16" fill="#edf6f2" stroke="#bed6cc" stroke-width="1.5"/>
+<text x="724" y="216" class="part teal">PART 2   /   LIVE CAPTURE</text>
+<text x="724" y="259" class="group-title">Ethereum mainnet</text>
+<path d="M1236 230h12l7 -15 9 28 8 -20 5 7h16" fill="none" stroke="#168176" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M724 280 H1288" fill="none" stroke="#bed6cc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M729 324 V381" fill="none" stroke="#168176" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal-arrow)"/>
+<circle cx="729" cy="309" r="4.5" fill="#168176" stroke="#168176" stroke-width="0"/>
+<text x="750" y="314" class="step">Public Ethereum RPC</text>
+<text x="750" y="342" class="detail">Poll the chain head and fetch blocks and receipts.</text>
+<path d="M729 408 V467" fill="none" stroke="#168176" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal-arrow)"/>
+<circle cx="729" cy="393" r="4.5" fill="#168176" stroke="#168176" stroke-width="0"/>
+<text x="750" y="398" class="step">Capture native ETH transfers</text>
+<text x="750" y="426" class="detail">Keep successful, top-level transfers over 100 ETH.</text>
+<text x="750" y="451" class="detail">Verify that each block extends the saved chain.</text>
+<circle cx="729" cy="479" r="4.5" fill="#168176" stroke="#168176" stroke-width="0"/>
+<text x="750" y="484" class="step">Save every observed block in Bronze</text>
+<text x="750" y="512" class="detail">Include blocks with zero matches. After a pause,</text>
+<text x="750" y="537" class="detail">resume at the next block height.</text>
+<path d="M724 560 H1288" fill="none" stroke="#bed6cc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="724" y="583" class="facthead teal">REPORTED CAPTURE RUN</text>
+<text x="724" y="609" class="fact">The 192-block run reached block 26,510,940 with 100 distinct</text>
+<text x="724" y="634" class="fact">first-seen senders, zero duplicates and 68 blocks of lag.</text>
+<path d="M216 648 V722" fill="none" stroke="#ad792b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#gold-arrow)"/>
+<text x="230" y="701" class="edge">Wallet history</text>
+<path d="M1030 648 V722" fill="none" stroke="#168176" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal-arrow)"/>
+<text x="1044" y="701" class="edge">Live transfers</text>
+<path d="M1030 669 H545 V722" fill="none" stroke="#168176" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal-arrow)"/>
+<circle cx="1030" cy="669" r="3.5" fill="#168176" stroke="#168176" stroke-width="0"/>
+<text x="558" y="701" class="edge">Live transfers</text>
+<rect x="44" y="729" width="620" height="202" rx="14" fill="#ffffff" stroke="#d3c19f" stroke-width="1.5"/>
+<rect x="72" y="755" width="32" height="4" rx="0" fill="#a57428"/>
+<text x="116" y="763" class="facthead gold">SIGNAL   /   PROFILE COMPARISON</text>
+<text x="72" y="806" class="out-title">Did the sender set a new high?</text>
+<text x="72" y="840" class="out-detail">08 adds the saved maximum and any available anomaly score.</text>
+<text x="72" y="866" class="out-detail">09 logs each transfer once when value ÷ prior maximum &gt; 1.</text>
+<text x="72" y="908" class="code">gold.eth_whale_alert_log</text>
+<rect x="696" y="729" width="620" height="202" rx="14" fill="#ffffff" stroke="#b4cec4" stroke-width="1.5"/>
+<rect x="724" y="755" width="32" height="4" rx="0" fill="#168176"/>
+<text x="768" y="763" class="facthead teal">SIGNAL   /   DISCOVERY</text>
+<text x="724" y="806" class="out-title">Who just appeared in our capture?</text>
+<text x="724" y="840" class="out-detail">10 streams from Bronze and saves its position. It keeps each</text>
+<text x="724" y="866" class="out-detail">sender’s earliest qualifying transfer, even without a profile.</text>
+<text x="724" y="908" class="code">gold.eth_first_seen_whale_senders</text>
+<rect x="44" y="964" width="1272" height="129" rx="15" fill="#183840"/>
+<path d="M679 982 V1075" fill="none" stroke="#4d666b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="73" y="994" class="job-label">NOTEBOOKS IN CURRENT JOBS</text>
+<text x="73" y="1032" class="job-main">10 every five minutes   ·   07 → 09 on demand</text>
+<text x="73" y="1066" class="job-sub">Both capture paths use the same Bronze block table.</text>
+<text x="706" y="994" class="job-label">PLANNED JOB WIRING</text>
+<text x="706" y="1032" class="job-main">One scheduled job runs 10 → 09</text>
+<text x="706" y="1066" class="job-sub">Then display both signals in one dashboard.</text>
+<rect x="44" y="1114" width="1272" height="181" rx="15" fill="#fff" stroke="#a3b9ad" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="72" y="1146" class="part teal">PLANNED   /   ONE LIVE ETHEREUM FEED FOR BOTH PARTS</text>
+<text x="72" y="1194" class="step">Capture each block once</text>
+<text x="72" y="1224" class="detail">Keep all transactions and receipt logs.</text>
+<text x="72" y="1254" class="detail">Use AWS to backfill older blocks.</text>
+<path d="M453 1223 H489 V1187 H538" fill="none" stroke="#168176" stroke-width="2.2" marker-end="url(#teal-arrow)"/>
+<path d="M489 1223 V1260 H538" fill="none" stroke="#168176" stroke-width="2.2" marker-end="url(#teal-arrow)"/>
+<text x="562" y="1187" class="step">Part 1 updates the Ethereum lakehouse</text>
+<text x="562" y="1213" class="detail">Refresh transactions, token transfers and rolling wallet profiles.</text>
+<text x="562" y="1259" class="step">Part 2 detects whales</text>
+<text x="562" y="1284" class="detail">Discover senders and compare large transfers with their prior profiles.</text>
+<text x="46" y="1332" class="facthead gold">PART 1 OPERATIONS</text>
+<text x="250" y="1332" class="edge">Daily Lakeflow job   ·   MLflow model tracking   ·   Weekly Delta optimization   ·   GitHub Actions bundle deployment</text>
+</svg>

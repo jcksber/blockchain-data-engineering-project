@@ -1,7 +1,7 @@
 -- Databricks notebook source
 -- MAGIC %md
 -- MAGIC # ETH transfers above the sender's recorded maximum
--- MAGIC Run all twice on the same captures to test the log. Check `num_inserted_rows` in the MERGE result, then compare `logged_alerts` and `duplicate_keys` in the next cell. The log evaluates all captured transfers using the wallet profile available at evaluation time. Each entry keeps the evidence from the first time it qualified.
+-- MAGIC Run all twice on the same captures to test the log. Check `num_inserted_rows` in the MERGE result, then compare `logged_alerts` and `duplicate_keys` in the next cell. The log uses the comparison from notebook 08. Each entry keeps the evidence from the first time it qualified.
 
 -- COMMAND ----------
 
@@ -35,7 +35,7 @@ USING (
     sender, recipient, value_eth, profile_max_sent_eth, sender_max_multiple,
     historical_tx_count, score_status, anomaly_score, is_anomaly
   FROM blockchain_project.gold.eth_live_whale_alerts
-  WHERE sender_max_multiple > 1
+  WHERE above_profile_max AND profile_max_sent_eth > 0
   -- Repeated observations of the same transfer produce one candidate for insertion.
   QUALIFY row_number() OVER (
     PARTITION BY block_hash, transaction_hash

@@ -31,7 +31,15 @@ BTC_VALUE_DIVISOR = 1  # see flagged assumption above; set to 1e8 if values turn
 WINDOW_DATES = date_range(BACKFILL_START_DATE, BACKFILL_END_DATE)
 
 def read_bronze(chain: str, table: str):
-    return spark.table(bronze_table(chain, table)).filter(F.col("date").isin(WINDOW_DATES))
+    archived = spark.table(bronze_table(chain, table)).filter(F.col("date").isin(WINDOW_DATES))
+    if (chain, table) == ("eth", "transactions"):
+        live_table = bronze_table("eth", "live_transactions")
+        if spark.catalog.tableExists(live_table):
+            # AWS backfill owns complete archived blocks. Read live-only heights in the same window.
+            live = spark.table(live_table).filter(F.col("date").isin(WINDOW_DATES))
+            live_only = live.join(archived.select("block_number").distinct(), "block_number", "left_anti")
+            return archived.unionByName(live_only.select(*archived.columns))
+    return archived
 
 def write_silver(df, target_table: str):
     (

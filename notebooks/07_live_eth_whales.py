@@ -26,35 +26,16 @@ if max_blocks < 1:
 
 # COMMAND ----------
 
-table = "blockchain_project.bronze.eth_live_whale_blocks"
+table = eth_whales.BRONZE_TABLE
 view = "blockchain_project.gold.eth_live_whale_transfers"
-schema = """
-    block_number BIGINT, block_hash STRING, parent_hash STRING, block_time TIMESTAMP,
-    observed_at TIMESTAMP, tx_count BIGINT,
-    whales ARRAY<STRUCT<transaction_hash:STRING,from_address:STRING,to_address:STRING,value_eth:DECIMAL(38,18)>>
-"""
 spark.conf.set("spark.sql.session.timeZone", "UTC")
-spark.sql(f"CREATE TABLE IF NOT EXISTS {table} ({schema}) USING DELTA")
-spark.sql(f"""
-    CREATE VIEW IF NOT EXISTS {view} AS
-    SELECT b.block_number, b.block_hash, b.block_time, b.observed_at, w.*
-    FROM {table} b LATERAL VIEW explode(b.whales) matches AS w
-""")
+eth_whales.prepare_feed(spark)
 
 # COMMAND ----------
 
-saved = spark.sql(f"""
-    SELECT block_number, collect_set(block_hash) AS hashes
-    FROM {table}
-    WHERE block_number = (SELECT max(block_number) FROM {table})
-    GROUP BY block_number
-""").first()
-checkpoint = None
-if saved is not None:
-    if len(saved.hashes) != 1:
-        raise RuntimeError(f"Expected one saved hash at block {saved.block_number}. Inspect Bronze before resuming.")
-    checkpoint = {"block_number": saved.block_number, "block_hash": saved.hashes[0]}
-    print(f"RESUMING | saved={saved.block_number} | next={saved.block_number + 1}")
+checkpoint = eth_whales.saved_block(spark)
+if checkpoint is not None:
+    print(f"RESUMING | saved={checkpoint['block_number']} | next={checkpoint['block_number'] + 1}")
 else:
     print("STARTING | Bronze is empty")
 
@@ -62,11 +43,7 @@ heights = []
 
 
 def publish(block):
-    # One transaction per block hash, including blocks that had zero matches.
-    # Overlapping captures reuse the same Delta transaction ID.
-    (spark.createDataFrame([block], schema).write.format("delta").mode("append")
-     .option("txnAppId", f"eth-whales-v1/{block['block_hash']}").option("txnVersion", 0)
-     .saveAsTable(table))
+    eth_whales.append_block(spark, block)
     heights.append(block["block_number"])
     print(f"Block {block['block_number']:,} | {block['tx_count']} transactions | {len(block['whales'])} whales")
 
@@ -89,12 +66,12 @@ if heights:
     """).first()
     assert stored.total_rows == stored.distinct_heights == blocks == last - first + 1, "Gap or duplicate in Bronze"
     if checkpoint is not None:
-        assert first == saved.block_number + 1, "First block did not follow the saved checkpoint"
-    result = "RESUME PASS" if saved is not None else "INITIAL CAPTURE"
-    print(f"{result} | previous={saved.block_number if saved else 'empty'} | first={first} | last={last} | "
+        assert first == checkpoint["block_number"] + 1, "First block did not follow the saved checkpoint"
+    result = "RESUME PASS" if checkpoint is not None else "INITIAL CAPTURE"
+    print(f"{result} | previous={checkpoint['block_number'] if checkpoint else 'empty'} | first={first} | last={last} | "
           f"blocks={blocks} | head={head} | blocks_behind={max(0, head - last)}")
 else:
-    print(f"NO NEW BLOCKS IN POLLS | saved={saved.block_number} | head={head}")
+    print(f"NO NEW BLOCKS IN POLLS | saved={checkpoint['block_number']} | head={head}")
 
 # COMMAND ----------
 

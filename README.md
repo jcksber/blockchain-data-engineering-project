@@ -114,6 +114,24 @@ git-based CI/CD), Monitoring & Alerting (failure notifications, the DQ-check tas
 Performance Optimization (serverless vs. manual cluster sizing, `OPTIMIZE`/`ZORDER` on a separate
 cadence from correctness-critical work).
 
+### ETH Whale Detection
+
+Every five minutes, **ETH Whale Detection** runs notebook 10 to capture Ethereum blocks and update
+first-seen senders. On success, `log_whale_alerts` runs notebook 09 against the saved transfers.
+Its insert-only merge also picks up qualifying transfers from earlier captures.
+
+To apply the two-task definition to the existing development job from the repo root, run
+
+```sh
+databricks jobs update --json @resources/eth_whale_stream.tasks.json --profile jkasbeer2@gmail.com
+```
+
+In Databricks, open the job and click **Run now** with the default `rounds=3`.
+Check `duplicate_senders` in task 10 and `duplicate_keys` in task 09. Both should be zero.
+
+For catch-up after a pause, run **ETH Whale Capture** on demand. Set `max_blocks` for
+notebook 07. The next detection run reads the saved blocks from the shared Bronze table.
+
 ## What's next (Month 2)
 
 `gold.whale_transactions` (unified schema across both chains) is the feature source for the

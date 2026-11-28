@@ -29,6 +29,11 @@ targets:
                 notebook_path: ./notebooks/07_live_eth_whales.py
                 base_parameters:
                   max_blocks: "60"
+            - task_key: log_whale_alerts
+              depends_on:
+                - task_key: ETH_Whale_Capture
+              notebook_task:
+                notebook_path: ./notebooks/09_eth_whale_alert_log.sql
 
   prod:
     mode: production

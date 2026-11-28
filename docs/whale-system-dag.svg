@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1100" viewBox="0 0 1440 1100" role="img" aria-labelledby="title desc"><title id="title">Live Whale Detection Tool — system DAG</title><desc id="desc">An AWS archive and one shared Ethereum RPC feed supply the Digital Gold lakehouse. Each live block exposes every transaction and its receipt logs and yields native whale transfers above 100 ETH. Part 2 discovers first-seen senders and logs transfers above the sender’s strictly prior maximum. Notebook 11 validated 759 transactions and receipts across three blocks.</desc><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10Z" fill="#4b666b"/></marker></defs>
+<style>text{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;fill:#16353a}.hero{font-family:Georgia,'Times New Roman',serif;font-size:53px;letter-spacing:-1px}.lede{font-size:22px;fill:#415c60}.h{font-size:22px;font-weight:700;letter-spacing:-.45px}.d{font-size:17px;fill:#334f55}.lbl{font-size:14px;font-weight:600;fill:#476368}.k{font-size:14px;letter-spacing:1.25px;font-weight:700}.q{font-size:19px;font-weight:700}.qbody{font-size:17px;fill:#365153}.foot{font-size:16px;fill:#e6eeec}</style>
+<rect width="1440" height="1100" fill="#faf9f4"/>
+<text x="52" y="42" class="k" >DATABRICKS   /   SYSTEM DAG</text>
+<text x="52" y="98" class="hero" >Live Whale Detection Tool</text>
+<text x="54" y="131" class="lede" >Digital Gold builds wallet history. The live detector uses the same Ethereum blocks to discover senders and flag new highs.</text>
+<path data-from="aws" data-to="archive" d="M234 232 V282" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="rpc" data-to="bronze" d="M726 232 V282" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="archive" data-to="silver" d="M234 373 V450" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="bronze" data-to="tx" d="M726 373 V450" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="bronze" data-to="whales" d="M865 373 V407 H1212 V450" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="tx" data-to="silver" d="M515 481 H419" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="silver" data-to="analysis" d="M234 569 V687" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="silver" data-to="rank" d="M416 535 H465 V619 H584 V687" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="tx" data-to="rank" d="M726 569 V687" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="whales" data-to="rank" d="M1093 569 V600 H881 V687" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="whales" data-to="first" d="M1212 569 V687" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="analysis" data-to="rank" d="M416 742 H512" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path data-from="rank" data-to="log" d="M726 813 V874" stroke="#4b666b" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="464" y="468" class="lbl" text-anchor="middle">live ETH</text>
+<text x="157" y="637" class="lbl" text-anchor="middle">04 quality gate</text>
+<text x="540" y="611" class="lbl" text-anchor="middle">pre-feed Silver sends</text>
+<text x="779" y="645" class="lbl" text-anchor="middle">prior live sends</text>
+<text x="959" y="592" class="lbl" text-anchor="middle">whale transfers</text>
+<text x="466" y="731" class="lbl" text-anchor="middle">profile / score</text>
+<text x="846" y="850" class="lbl" text-anchor="middle">exceeds prior maximum</text>
+<g id="aws">
+<rect x="52" y="150" width="364" height="82" rx="11" fill="#ffffff" stroke="#b5c0bf" stroke-width="1.5"/>
+<path d="M69 167h23" stroke="#475759" stroke-width="3" stroke-linecap="round"/>
+<text x="69" y="194" class="h" >AWS public blockchain archive</text>
+<text x="69" y="220" class="d" >Bitcoin and Ethereum Parquet files</text>
+</g>
+<g id="rpc">
+<rect x="515" y="150" width="422" height="82" rx="11" fill="#ffffff" stroke="#b5c0bf" stroke-width="1.5"/>
+<path d="M532 167h23" stroke="#475759" stroke-width="3" stroke-linecap="round"/>
+<text x="532" y="194" class="h" >Public Ethereum RPC</text>
+<text x="532" y="220" class="d" >Fetch each block and all of its receipts</text>
+</g>
+<g id="archive">
+<rect x="52" y="285" width="364" height="88" rx="11" fill="#fbf4e3" stroke="#ceb880" stroke-width="1.5"/>
+<path d="M69 302h23" stroke="#8d651b" stroke-width="3" stroke-linecap="round"/>
+<text x="69" y="329" class="h" >Archive Bronze · 01</text>
+<text x="69" y="355" class="d" >Backfill by date and by chain</text>
+</g>
+<g id="bronze">
+<rect x="515" y="285" width="422" height="88" rx="11" fill="#e8f3f0" stroke="#92bdb0" stroke-width="1.5"/>
+<path d="M532 302h23" stroke="#187364" stroke-width="3" stroke-linecap="round"/>
+<text x="532" y="329" class="h" >Shared Ethereum Bronze</text>
+<text x="532" y="355" class="d" >One Delta commit per validated block</text>
+</g>
+<g id="silver">
+<rect x="52" y="453" width="364" height="116" rx="11" fill="#fbf4e3" stroke="#ceb880" stroke-width="1.5"/>
+<path d="M69 470h23" stroke="#8d651b" stroke-width="3" stroke-linecap="round"/>
+<text x="69" y="497" class="h" >Silver transactions · 02</text>
+<text x="69" y="523" class="d" >Use archive data where available.</text>
+<text x="69" y="546" class="d" >Fill missing ETH heights from live data.</text>
+</g>
+<g id="tx">
+<rect x="515" y="453" width="422" height="116" rx="11" fill="#e8f3f0" stroke="#92bdb0" stroke-width="1.5"/>
+<path d="M532 470h23" stroke="#187364" stroke-width="3" stroke-linecap="round"/>
+<text x="532" y="497" class="h" >All transactions and receipts</text>
+<text x="532" y="523" class="d" >Part 1 can query every transaction</text>
+<text x="532" y="546" class="d" >and every receipt log as blocks land.</text>
+</g>
+<g id="whales">
+<rect x="1035" y="453" width="354" height="116" rx="11" fill="#edf3f7" stroke="#a7bfcc" stroke-width="1.5"/>
+<path d="M1052 470h23" stroke="#2f627a" stroke-width="3" stroke-linecap="round"/>
+<text x="1052" y="497" class="h" >Whale matches</text>
+<text x="1052" y="523" class="d" >Successful top-level native transfers</text>
+<text x="1052" y="546" class="d" >strictly over 100 ETH</text>
+</g>
+<g id="analysis">
+<rect x="52" y="690" width="364" height="123" rx="11" fill="#fbf4e3" stroke="#ceb880" stroke-width="1.5"/>
+<path d="M69 707h23" stroke="#8d651b" stroke-width="3" stroke-linecap="round"/>
+<text x="69" y="734" class="h" >Gold analytics · 03 / 06</text>
+<text x="69" y="760" class="d" >Network stats, historical whale transfers,</text>
+<text x="69" y="783" class="d" >ETH wallet profiles and anomaly scores.</text>
+</g>
+<g id="rank">
+<rect x="515" y="690" width="422" height="123" rx="11" fill="#edf3f7" stroke="#a7bfcc" stroke-width="1.5"/>
+<path d="M532 707h23" stroke="#2f627a" stroke-width="3" stroke-linecap="round"/>
+<text x="532" y="734" class="h" >Compare with prior sends · 08</text>
+<text x="532" y="760" class="d" >For each whale, find the sender’s largest</text>
+<text x="532" y="783" class="d" >earlier successful send. Attach score if available.</text>
+</g>
+<g id="first">
+<rect x="1035" y="690" width="354" height="123" rx="11" fill="#edf3f7" stroke="#a7bfcc" stroke-width="1.5"/>
+<path d="M1052 707h23" stroke="#2f627a" stroke-width="3" stroke-linecap="round"/>
+<text x="1052" y="734" class="h" >First-seen senders · 10</text>
+<text x="1052" y="760" class="d" >A checkpointed stream keeps the first</text>
+<text x="1052" y="783" class="d" >qualifying transfer for each sender.</text>
+</g>
+<g id="log">
+<path data-from="first" data-to="log" d="M1212 814 V857 H978 V912 H940" stroke="#4b666b" stroke-width="2" stroke-dasharray="5 5" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1094" y="849" class="lbl" text-anchor="middle">after task 10 succeeds</text>
+<rect x="515" y="877" width="422" height="90" rx="11" fill="#edf3f7" stroke="#a7bfcc" stroke-width="1.5"/>
+<path d="M532 894h23" stroke="#2f627a" stroke-width="3" stroke-linecap="round"/>
+<text x="532" y="921" class="h" >Above-maximum alert log · 09</text>
+<text x="532" y="947" class="d" >One row per qualifying block and transaction hash</text>
+</g>
+<rect x="1035" y="152" width="354" height="208" rx="11" fill="#f9f8f1" stroke="#d1d5c9" stroke-width="1.5"/>
+<text x="1054" y="181" class="k" >11   /   INDEPENDENT FEED CHECK</text>
+<text x="1054" y="218" class="q" >SHARED FEED PASS</text>
+<text x="1054" y="252" class="qbody" >Blocks 26,511,226–26,511,228</text>
+<text x="1054" y="278" class="qbody" >759 transactions · 759 receipts</text>
+<text x="1054" y="304" class="qbody" >4,070 receipt logs · 0 whale transfers</text>
+<text x="1054" y="337" class="lbl" >Checks agreement across both branches.</text>
+<text x="53" y="899" class="k" >PART 1   /   DIGITAL GOLD</text>
+<text x="53" y="930" class="qbody" >Daily Silver and Gold updates</text>
+<text x="53" y="955" class="d" >Isolation Forest trains on ETH wallet activity.</text>
+<text x="1037" y="899" class="k" >PART 2   /   LIVE DETECTOR</text>
+<text x="1037" y="930" class="qbody" >First-seen discovery needs no profile.</text>
+<text x="1037" y="955" class="d" >The prior maximum excludes the current send.</text>
+<rect x="52" y="997" width="1337" height="76" rx="10" fill="#18383c" stroke="#18383c" stroke-width="1.5"/>
+<text x="72" y="1027" class="foot" style="font-weight:700">Databricks jobs</text>
+<text x="72" y="1054" class="foot" >Daily   01 → 02 → 04 → 03 → 06</text>
+<text x="535" y="1054" class="foot" >Five-minute job   10 captures → 09 logs</text>
+<text x="1046" y="1054" class="foot" >On demand   07 captures → 09 logs</text>
+</svg>

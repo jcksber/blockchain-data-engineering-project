@@ -1,0 +1,33 @@
+%% Live Whale Detection Tool: data dependencies. The job triggers appear below the diagram in the rendered version.
+flowchart TD
+    aws["AWS public blockchain archive<br/>Bitcoin and Ethereum Parquet files"]:::source
+    rpc["Public Ethereum RPC<br/>Fetch each block and all of its receipts"]:::source
+    archive["Archive Bronze · 01<br/>Backfill by date and by chain"]:::history
+    bronze["Shared Ethereum Bronze<br/>One Delta commit per validated block"]:::shared
+    silver["Silver transactions · 02<br/>Use archive data where available.<br/>Fill missing ETH heights from live data."]:::history
+    tx["All transactions and receipts<br/>Part 1 can query every transaction<br/>and every receipt log as blocks land."]:::shared
+    whales["Whale matches<br/>Successful top-level native transfers<br/>strictly over 100 ETH"]:::live
+    analysis["Gold analytics · 03 / 06<br/>Network stats, historical whale transfers,<br/>ETH wallet profiles and anomaly scores."]:::history
+    rank["Compare with prior sends · 08<br/>For each whale, find the sender’s largest<br/>earlier successful send. Attach score if available."]:::live
+    first["First-seen senders · 10<br/>A checkpointed stream keeps the first<br/>qualifying transfer for each sender."]:::live
+    log["Above-maximum alert log · 09<br/>One row per qualifying block and transaction hash"]:::live
+    aws --> archive
+    rpc --> bronze
+    archive --> silver
+    bronze --> tx
+    bronze --> whales
+    tx -->|live ETH| silver
+    silver -->|quality gate · 04| analysis
+    silver -->|pre-feed Silver sends| rank
+    tx -->|prior live sends| rank
+    whales -->|whale transfers| rank
+    whales --> first
+    analysis -->|wallet context| rank
+    rank -->|above positive prior maximum| log
+    first -. after task 10 succeeds .-> log
+    classDef source fill:#ffffff,stroke:#b5c0bf,color:#16353a
+    classDef history fill:#fbf4e3,stroke:#ceb880,color:#16353a
+    classDef shared fill:#e8f3f0,stroke:#92bdb0,color:#16353a
+    classDef live fill:#edf3f7,stroke:#a7bfcc,color:#16353a
+%% Independent check 11 verifies the Bronze blocks, transactions, receipts, receipt logs and whale matches.
+%% Daily 01 → 02 → 04 → 03 → 06. Five-minute job 10 → 09. On-demand capture job 07 → 09.

@@ -1,4 +1,5 @@
-"""Observe top-level native ETH transfers in recently mined mainnet blocks."""
+"""Capture Ethereum blocks, their transactions and receipts, and native ETH whale transfers."""
+import json
 import time
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -8,6 +9,51 @@ import requests
 RPC_URL = "https://ethereum-rpc.publicnode.com"
 WEI_PER_ETH = 10**18
 THRESHOLD_ETH = 100  # Same strict threshold as the existing Gold whale table.
+BRONZE_TABLE = "blockchain_project.bronze.eth_live_whale_blocks"
+FEED_TYPE = """STRUCT<header_json:STRING, log_count:BIGINT, transactions:ARRAY<STRUCT<
+    transaction_hash:STRING, value_wei:STRING, transaction_json:STRING, receipt_json:STRING>>>"""
+BLOCK_SCHEMA = f"""
+    block_number BIGINT, block_hash STRING, parent_hash STRING, block_time TIMESTAMP,
+    observed_at TIMESTAMP, tx_count BIGINT,
+    whales ARRAY<STRUCT<transaction_hash:STRING,from_address:STRING,to_address:STRING,value_eth:DECIMAL(38,18)>>,
+    feed {FEED_TYPE}
+"""
+
+
+def prepare_feed(spark):
+    from eth_feed_views import prepare_views
+
+    spark.sql(f"CREATE TABLE IF NOT EXISTS {BRONZE_TABLE} ({BLOCK_SCHEMA}) USING DELTA")
+    if "feed" not in spark.table(BRONZE_TABLE).columns:
+        # Existing whale-only rows keep NULL, including for their unknown transaction/log coverage.
+        try:
+            spark.sql(f"ALTER TABLE {BRONZE_TABLE} ADD COLUMNS (feed {FEED_TYPE})")
+        except Exception:
+            if "feed" not in spark.table(BRONZE_TABLE).columns:
+                raise
+    prepare_views(spark, BRONZE_TABLE)
+
+
+def saved_block(spark):
+    row = spark.sql(f"""
+        SELECT block_number, collect_set(block_hash) AS hashes
+        FROM {BRONZE_TABLE}
+        WHERE block_number = (SELECT max(block_number) FROM {BRONZE_TABLE})
+        GROUP BY block_number
+    """).first()
+    if row is None:
+        return None
+    if len(row.hashes) != 1:
+        raise RuntimeError(f"Expected one saved hash at block {row.block_number}. Inspect Bronze before resuming.")
+    return {"block_number": row.block_number, "block_hash": row.hashes[0]}
+
+
+def append_block(spark, block):
+    # Both capture notebooks use the same Delta transaction ID for a given block hash.
+    (spark.createDataFrame([block], BLOCK_SCHEMA).write.format("delta").mode("append")
+     .option("mergeSchema", "true")
+     .option("txnAppId", f"eth-whales-v1/{block['block_hash']}").option("txnVersion", 0)
+     .saveAsTable(BRONZE_TABLE))
 
 
 def rpc(session, method, params):
@@ -33,26 +79,51 @@ def rpc(session, method, params):
             time.sleep(2 ** attempt)
 
 
+def rpc_json(data):
+    return json.dumps(data, separators=(",", ":"), allow_nan=False)
+
+
+def check_location(record, height, block_hash, index, tx_hash, hash_field):
+    if (record[hash_field] != tx_hash or record["blockHash"] != block_hash
+            or int(record["blockNumber"], 16) != height or int(record["transactionIndex"], 16) != index):
+        raise RuntimeError(f"Transaction or receipt data disagrees with block {height}, transaction {index}")
+
+
 def observe_block(call, height):
     block = call("eth_getBlockByNumber", [hex(height), True])
     if not block or int(block["number"], 16) != height:
         raise RuntimeError(f"Block {height} is unavailable. Retry this capture.")
-    whales = []
-    for tx in block["transactions"]:
+    txs = block["transactions"]
+    receipts = call("eth_getBlockReceipts", [hex(height)]) if txs else []
+    if not isinstance(receipts, list) or len(receipts) != len(txs):
+        raise RuntimeError(f"Incomplete receipts for block {height}. Retry this capture.")
+    receipts_by_hash = {receipt["transactionHash"]: receipt for receipt in receipts}
+    captured, whales = [], []
+    log_count = 0
+    for index, tx in enumerate(txs):
+        tx_hash = tx["hash"]
+        check_location(tx, height, block["hash"], index, tx_hash, "hash")
+        receipt = receipts_by_hash.pop(tx_hash, None)
+        if receipt is None:
+            raise RuntimeError(f"Missing or duplicate receipt for {tx_hash} in block {height}")
+        check_location(receipt, height, block["hash"], index, tx_hash, "transactionHash")
+        logs = receipt["logs"]
+        if not isinstance(logs, list):
+            raise RuntimeError(f"Missing receipt logs for {tx_hash}")
+        for log in logs:
+            check_location(log, height, block["hash"], index, tx_hash, "transactionHash")
+            if log.get("removed") or int(log["logIndex"], 16) != log_count:
+                raise RuntimeError(f"Removed or out-of-order log in block {height}, transaction {tx_hash}")
+            log_count += 1
         wei = int(tx["value"], 16)
-        if wei <= THRESHOLD_ETH * WEI_PER_ETH:
-            continue
-        receipt = call("eth_getTransactionReceipt", [tx["hash"]])
-        if (not receipt or receipt["blockHash"] != block["hash"]
-                or receipt["transactionHash"] != tx["hash"]):
-            raise RuntimeError(f"Receipt disagrees with block {height}. Retry this capture.")
-        if int(receipt["status"], 16) == 1:
-            whales.append((tx["hash"], tx["from"], tx["to"] or receipt["contractAddress"],
-                           Decimal(wei).scaleb(-18)))
+        captured.append((tx_hash, str(wei), rpc_json(tx), rpc_json(receipt)))
+        if int(receipt["status"], 16) == 1 and wei > THRESHOLD_ETH * WEI_PER_ETH:
+            whales.append((tx_hash, tx["from"], tx["to"] or receipt["contractAddress"], Decimal(f"{wei}e-18")))
+    header = {key: value for key, value in block.items() if key != "transactions"}
     return {"block_number": height, "block_hash": block["hash"], "parent_hash": block["parentHash"],
             "block_time": datetime.fromtimestamp(int(block["timestamp"], 16), timezone.utc),
             "observed_at": datetime.now(timezone.utc), "tx_count": len(block["transactions"]),
-            "whales": whales}
+            "whales": whales, "feed": (rpc_json(header), log_count, captured)}
 
 
 def capture(call, publish, *, checkpoint=None, max_blocks=60, polls=3, pause=time.sleep):
