@@ -12,6 +12,19 @@
         "FROM eth_whale_alert_token_activity\n",
         "ORDER BY block_time DESC NULLS LAST, transaction_hash ASC"
       ]
+    },
+    {
+      "name": "latest_captured_block",
+      "displayName": "Latest captured Ethereum block",
+      "catalog": "blockchain_project",
+      "schema": "bronze",
+      "queryLines": [
+        "SELECT block_number,\n",
+        "       round(timestampdiff(SECOND, block_time, current_timestamp()) / 60.0, 1) AS age_minutes\n",
+        "FROM eth_live_whale_blocks\n",
+        "ORDER BY block_number DESC\n",
+        "LIMIT 1"
+      ]
     }
   ],
   "pages": [
@@ -21,6 +34,36 @@
       "pageType": "PAGE_TYPE_CANVAS",
       "layoutVersion": "GRID_V1",
       "layout": [
+        {
+          "widget": {
+            "name": "latest-captured-block",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_captured_block",
+                  "disaggregated": true,
+                  "fields": [
+                    {"name": "block_number", "expression": "`block_number`"},
+                    {"name": "age_minutes", "expression": "`age_minutes`"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {"showTitle": true, "title": "Latest block captured"},
+              "encodings": {
+                "columns": [
+                  {"fieldName": "block_number", "displayName": "Block number"},
+                  {"fieldName": "age_minutes", "displayName": "Age at refresh (min)"}
+                ]
+              }
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 12, "height": 3}
+        },
         {
           "widget": {
             "name": "latest-whale-alerts",
@@ -84,7 +127,7 @@
               }
             }
           },
-          "position": {"x": 0, "y": 0, "width": 12, "height": 8}
+          "position": {"x": 0, "y": 3, "width": 12, "height": 8}
         }
       ]
     }
