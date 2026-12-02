@@ -116,17 +116,22 @@ cadence from correctness-critical work).
 
 ### ETH Whale Detection
 
-Every five minutes, **ETH Whale Detection** runs notebook 10 to capture Ethereum blocks and update
-first-seen senders. On success, `log_whale_alerts` runs notebook 09 against the saved transfers.
-Its insert-only merge also picks up qualifying transfers from earlier captures.
+**ETH Whale Detection** runs hourly from 9 a.m. through 5 p.m. Pacific. Notebook 10
+resumes at the next saved height, fetches full blocks and receipts in parallel, then
+validates the parent hashes and appends consecutive batches to Bronze. It starts new
+RPC requests for up to 240 seconds, with a 1,600-block ceiling and a six-minute capture
+task timeout. After capture, the sender stream drains its existing checkpoint, notebook
+09 merges qualifying transfers into the alert log, and the final task refreshes the dashboard.
 
-To apply the two-task definition to the existing development job from the repo root, run
+To apply the schedule and three tasks to the existing development job, run
 
 ```sh
 databricks jobs update --json @resources/eth_whale_stream.tasks.json --profile jkasbeer2@gmail.com
 ```
 
-In Databricks, open the job and click **Run now** with the default `rounds=3`.
+Open **Run now** with the job defaults. Notebook 10 prints `CAPTURE BUDGET` with
+blocks and elapsed seconds, then `STREAM COMPLETE` with the durable tip and lag.
+Compare total blocks per day against chain growth (roughly 7,200 per day).
 Check `duplicate_senders` in task 10 and `duplicate_keys` in task 09. Both should be zero.
 
 For catch-up after a pause, run **ETH Whale Capture** on demand. Set `max_blocks` for

@@ -1,0 +1,45 @@
+name: Publish public whale detections
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "25 9-17 * * *"
+      timezone: America/Los_Angeles
+
+concurrency:
+  group: public-whale-feed
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - name: Read the public columns from the whale detector
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: python3 src/export_whale_feed.py "$RUNNER_TEMP/latest.json"
+      - name: Publish the snapshot on the data branch
+        run: |
+          set -euo pipefail
+          branch=public-whale-feed
+          remote_ref=$(git ls-remote --heads origin "refs/heads/$branch")
+          if [[ -n "$remote_ref" ]]; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            git switch -c "$branch" FETCH_HEAD
+          else
+            git switch --orphan "$branch"
+          fi
+          cp "$RUNNER_TEMP/latest.json" latest.json
+          git add latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh public ETH detections"
+          git push origin "HEAD:refs/heads/$branch"

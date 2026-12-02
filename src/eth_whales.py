@@ -49,11 +49,35 @@ def saved_block(spark):
 
 
 def append_block(spark, block):
-    # Both capture notebooks use the same Delta transaction ID for a given block hash.
-    (spark.createDataFrame([block], BLOCK_SCHEMA).write.format("delta").mode("append")
-     .option("mergeSchema", "true")
-     .option("txnAppId", f"eth-whales-v1/{block['block_hash']}").option("txnVersion", 0)
-     .saveAsTable(BRONZE_TABLE))
+    frame = spark.createDataFrame([block], BLOCK_SCHEMA)
+    append_range(spark, frame, [block["block_hash"]], block["block_number"], block["parent_hash"])
+
+
+def append_range(spark, frame, hashes, first, parent):
+    """Append any missing suffix. Competing writers share one Delta transaction per predecessor."""
+    last = first + len(hashes) - 1
+    while True:
+        tip = saved_block(spark)
+        height = tip["block_number"] if tip else first - 1
+        if height < first - 1:
+            raise RuntimeError(f"Gap before block {first}: durable tip is {height}")
+        if height > last:
+            row = spark.sql(f"SELECT block_hash FROM {BRONZE_TABLE} WHERE block_number = {last}").first()
+            if row is None or row.block_hash != hashes[-1]:
+                raise RuntimeError(f"Conflicting saved block at {last}")
+            return
+        if tip:
+            expected = parent if height < first else hashes[height - first]
+            if tip["block_hash"] != expected:
+                raise RuntimeError(f"Conflicting saved block at {height}")
+        if height == last:
+            return
+        # If two requests start at this tip, Delta accepts only one. Re-read the
+        # winner's tip before trying any remaining suffix, even after an ambiguous retry.
+        predecessor = str(height) if tip else 'bootstrap'
+        (frame.where(f"block_number > {height}").write.format("delta").mode("append")
+         .option("txnAppId", f"eth-whales-after/{predecessor}").option("txnVersion", 0)
+         .saveAsTable(BRONZE_TABLE))
 
 
 def rpc(session, method, params):

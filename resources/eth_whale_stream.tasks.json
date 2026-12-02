@@ -1,6 +1,8 @@
 {
   "job_id": 740388543759585,
-  "fields_to_remove": ["trigger"],
+  "fields_to_remove": [
+    "trigger"
+  ],
   "new_settings": {
     "name": "ETH Whale Detection",
     "schedule": {
@@ -13,11 +15,13 @@
         "task_key": "10_stream_first_seen_whales",
         "notebook_task": {
           "base_parameters": {
-            "rounds": "3"
+            "capture_seconds": "240",
+            "max_blocks": "1600"
           },
           "notebook_path": "/Users/jkasbeer2@gmail.com/.bundle/blockchain-de-project/dev/files/notebooks/10_stream_first_seen_whales",
           "source": "WORKSPACE"
-        }
+        },
+        "timeout_seconds": 360
       },
       {
         "task_key": "log_whale_alerts",

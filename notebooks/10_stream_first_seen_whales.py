@@ -5,7 +5,7 @@
 # ///
 # MAGIC %md
 # MAGIC # Stream first-seen ETH whale senders
-# MAGIC Run all on serverless compute. Each round polls Ethereum, saves up to 12 consecutive blocks to the same Bronze table as notebook 07, then drains a Spark Structured Streaming query. The first drain includes the saved Bronze history. Later drains resume from the same Delta source offset. The Gold table keeps the earliest captured transfer over 100 ETH for each sender, including senders with no wallet profile.
+# MAGIC Run all on serverless compute. The scheduled run fetches consecutive Ethereum blocks within an acquisition budget and drains the sender stream once. Interactive rounds retain the 12-block restart exercise. The first drain includes the saved Bronze history. Later drains resume from the same Delta source offset. The Gold table keeps the earliest captured transfer over 100 ETH for each sender, including senders with no wallet profile.
 
 # COMMAND ----------
 
@@ -24,6 +24,13 @@ dbutils.widgets.text("rounds", "3", "Capture and stream rounds")
 rounds = int(dbutils.widgets.get("rounds"))
 if rounds < 1:
     raise ValueError("Set rounds to a positive integer")
+
+dbutils.widgets.text("capture_seconds", "0", "Budget for scheduled RPC acquisition (0 uses rounds)")
+dbutils.widgets.text("max_blocks", "1600", "Scheduled block limit")
+capture_seconds = int(dbutils.widgets.get("capture_seconds"))
+max_blocks = int(dbutils.widgets.get("max_blocks"))
+if not 0 <= capture_seconds <= 300 or not 1 <= max_blocks <= 2000:
+    raise ValueError("Use 0–300 seconds and 1–2000 blocks")
 
 eth_whales.prepare_feed(spark)  # Apply the additive Bronze schema before opening the stream.
 spark.sql("CREATE VOLUME IF NOT EXISTS blockchain_project.bronze.eth_whale_checkpoints")
@@ -76,18 +83,25 @@ with requests.Session() as session:
 
     if int(call("eth_chainId", []), 16) != 1:
         raise ValueError("Expected Ethereum mainnet")
-    for cycle in range(1, rounds + 1):
-        if cycle > 1:
-            time.sleep(12)
-        blocks, transfers = eth_whales.capture(
-            call, publish, checkpoint=eth_whales.saved_block(spark), max_blocks=12, polls=1
-        )
+    cycles = 1 if capture_seconds else rounds
+    for cycle in range(1, cycles + 1):
+        checkpoint = eth_whales.saved_block(spark)
+        if capture_seconds:
+            import eth_catchup
+            reload(eth_catchup)
+            head = int(call("eth_blockNumber", []), 16)
+            blocks = eth_catchup.catch_up(spark, checkpoint, head, max_blocks, capture_seconds)
+        else:
+            if cycle > 1:
+                time.sleep(12)
+            blocks, transfers = eth_whales.capture(call, publish, checkpoint=checkpoint, max_blocks=12, polls=1)
+            print(f"CAPTURE | blocks={blocks} | transfers={transfers}")
         blocks_captured += blocks
         query = (sightings.writeStream.foreachBatch(record_first_sightings)
                  .option("checkpointLocation", checkpoint_path)
                  .trigger(availableNow=True).start())
         query.awaitTermination()
-        print(f"ROUND {cycle}/{rounds} | blocks={blocks} | transfers={transfers} | stream_id={query.id}")
+        print(f"ROUND {cycle}/{cycles} | blocks={blocks} | stream_id={query.id}")
 
     head = int(call("eth_blockNumber", []), 16)
 
@@ -97,7 +111,7 @@ summary = spark.sql("""
     FROM blockchain_project.gold.eth_first_seen_whale_senders
 """).first()
 assert summary.duplicate_senders == 0, "More than one first sighting for a sender"
-print(f"STREAM COMPLETE | rounds={rounds} | blocks_captured={blocks_captured} | last={last} | "
+print(f"STREAM COMPLETE | rounds={cycles} | blocks_captured={blocks_captured} | last={last} | "
       f"blocks_behind={max(0, head - last)} | first_seen_senders={summary.senders} | "
       f"duplicate_senders={summary.duplicate_senders}")
 
